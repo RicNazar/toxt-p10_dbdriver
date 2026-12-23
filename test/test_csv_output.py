@@ -49,27 +49,37 @@ class CsvOutputTests(unittest.TestCase):
         out = self.driver.Pesquisar.define_header(header).search(csv=True)
         self.assertEqual(
             out,
-            "\ufeffN;T;D;DH;B;N\r\n"
+            "\ufefflinhas:2, colunas:6, colunas_dummy:, colunas_ok:items.id/items.name/items.created_on/items.updated_at/items.active/items.amount\r\n"
+            "N;T;D;DH;B;N\r\n"
             "items;items;items;items;items;items\r\n"
             "id;name;created_on;updated_at;active;amount\r\n"
             "1;;;;;\r\n"
             '2;"a;b";2026-01-02;2026-01-02 03:04:05;1;10.50\r\n',
         )
 
+    def test_search_csv_reports_dummy_columns(self):
+        header = [["items", "items", "items"], ["id", "zzz", "name"]]
+        summary = lambda out: out.split("\r\n")[0]
+        ok = self.driver.Pesquisar.define_header(header).search(csv=True)
+        self.assertEqual(summary(ok), "\ufefflinhas:2, colunas:2, colunas_dummy:items.zzz, colunas_ok:items.id/items.name")
+        full = self.driver.Pesquisar.define_header(header).search(csv=True, complete=True, default=0)
+        self.assertEqual(summary(full), "\ufefflinhas:2, colunas:3, colunas_dummy:items.zzz, colunas_ok:items.id/items.name")
+
     def test_execute_csv_infers_types_and_custom_separator(self):
         out = self.driver.execute("select id, name, active from items", csv=True, csv_sep=",", csv_newline="\n")
         self.assertEqual(
             out,
-            "\ufeffN,T,N\n__result__,__result__,__result__\nid,name,active\n1,,\n2,a;b,1\n",
+            "\ufefflinhas:2, colunas:3, colunas_dummy:, colunas_ok:__result__.id/__result__.name/__result__.active\n"
+            "N,T,N\n__result__,__result__,__result__\nid,name,active\n1,,\n2,a;b,1\n",
         )
 
     def test_execute_csv_meta_and_update_csv(self):
         out = self.driver.execute("update items set name = 'x' where id = 1", csv=True)
-        self.assertEqual(out, "\ufeffN\r\n__meta__\r\nrowcount\r\n1\r\n")
+        self.assertEqual(out, "\ufefflinhas:1, colunas:1, colunas_dummy:, colunas_ok:__meta__.rowcount\r\nN\r\n__meta__\r\nrowcount\r\n1\r\n")
 
         data = [["items", "items", "items"], ["id", "name", "MD"], [5, "n", "U"]]
         out = self.driver.Atualizar.define_data(data).update(csv=True)
-        self.assertEqual(out, "\ufeffN\r\n__result__\r\nid\r\n5\r\n")
+        self.assertEqual(out, "\ufefflinhas:1, colunas:1, colunas_dummy:, colunas_ok:__result__.id\r\nN\r\n__result__\r\nid\r\n5\r\n")
 
 
 if __name__ == "__main__":

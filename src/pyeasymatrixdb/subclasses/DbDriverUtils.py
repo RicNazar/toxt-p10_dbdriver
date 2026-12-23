@@ -624,8 +624,10 @@ class DbDriverUtils:
         sep: str = ";",
         newline: str = "\r\n",
         sample_size: int = 2000,
+        dummy_columns: List[str] | None = None,
     ) -> str:
-        # matrix: [tabelas, colunas, *registros]; saída: tipos, tabelas, cabeçalho, registros (UTF-8 com BOM)
+        # matrix: [tabelas, colunas, *registros]; saída: resumo, tipos, tabelas, cabeçalho, registros (UTF-8 com BOM)
+        # dummy_columns: "tabela.coluna" pedidas mas inexistentes no schema (informadas no resumo)
         # column_types: tipos conhecidos por coluna (None = inferir por amostra de até `sample_size` linhas)
         if not matrix or len(matrix) < 2:
             return ""
@@ -641,7 +643,16 @@ class DbDriverUtils:
                             break
             types.append(csv_type or "T")
 
+        dummy = list(dummy_columns or [])
+        ok = [f"{t}.{h}" for t, h in zip(tables, headers) if f"{t}.{h}" not in dummy]
+        # primeira linha fora do padrão CSV: descricao:info, descricao:info...
+        summary = (
+            f"linhas:{len(records)}, colunas:{len(headers)}, "
+            f"colunas_dummy:{'/'.join(dummy)}, colunas_ok:{'/'.join(ok)}"
+        )
+
         buffer = io.StringIO()
+        buffer.write(summary + newline)
         writer = _csv.writer(buffer, delimiter=sep, lineterminator=newline)
         writer.writerow(types)
         writer.writerow(["" if t is None else t for t in tables])

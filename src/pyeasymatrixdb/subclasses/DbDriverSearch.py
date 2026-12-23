@@ -29,7 +29,7 @@ class DbDriverSearch(DbDriverCore):
         # approximate: se True, adiciona * no início e fim das colunas não vazias do filtro para busca aproximada (LIKE '%valor%')
         # only_stmt: se True, retorna apenas a instrução SQL sem executá-la
         # debug: se True, imprime informações de depuração
-        # csv: se True, retorna string CSV (UTF-8 com BOM; linhas: tipos, tabelas, cabeçalho, registros); ignorado com only_stmt
+        # csv: se True, retorna string CSV (UTF-8 com BOM; linhas: resumo, tipos, tabelas, cabeçalho, registros); ignorado com only_stmt
         # csv_sep / csv_newline: separador de campos e quebra de linha do CSV
 
         if not hasattr(self, "header"):
@@ -101,7 +101,14 @@ class DbDriverSearch(DbDriverCore):
             for table, column in zip(output[0], output[1]):
                 definition = self._columns_definitions.get(table, {}).get(column)
                 column_types.append(DbDriverUtils._csv_type_from_column(definition["column_obj"].type) if definition else None)
-            output = DbDriverUtils.to_csv(output, column_types=column_types, sep=csv_sep, newline=csv_newline)
+            original = getattr(self, "_original_header", self.header)
+            valid_positions = set(self.header_positions)
+            dummy_columns = [
+                f"{original[0][i]}.{original[1][i]}" for i in range(len(original[1])) if i not in valid_positions
+            ]
+            output = DbDriverUtils.to_csv(
+                output, column_types=column_types, sep=csv_sep, newline=csv_newline, dummy_columns=dummy_columns
+            )
 
         if reset:
             self.reset()

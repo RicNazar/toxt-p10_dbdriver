@@ -83,7 +83,7 @@ Lista de listas que define JOINs entre tabelas. Leitura de baixo para cima; tabe
 | 1       | Tabela B | Nome da tabela destino do JOIN             |
 | 2       | Coluna A | Coluna de Tabela A usada na condição       |
 | 3       | Coluna B | Coluna de Tabela B usada na condição       |
-| 4 (opc) | inner    | `1` (padrão) = INNER JOIN, `0` = LEFT JOIN |
+| 4 (opc) | inner    | `1` = INNER JOIN; `0` ou omitido = LEFT JOIN |
 
 ```python
 relationships = [
@@ -113,14 +113,15 @@ Para `update()`, a saída é uma lista simples de IDs, por exemplo: `[1, 5, 9]`.
 
 ### Saída CSV (opcional)
 
-`execute`, `execute_stmt`, `Pesquisar.search` e `Atualizar.update` aceitam `csv: bool = False`, `csv_sep: str = ";"` e `csv_newline: str = "\r\n"`. Com `csv=True` retornam uma `str` UTF-8 (com BOM), decimal `.`, com 3 linhas de cabeçalho:
+`execute`, `execute_stmt`, `Pesquisar.search` e `Atualizar.update` aceitam `csv: bool = False`, `csv_sep: str = ";"` e `csv_newline: str = "\r\n"`. Com `csv=True` retornam uma `str` UTF-8 (com BOM), decimal `.`, com uma linha de resumo (fora do padrão CSV) e 3 linhas de cabeçalho:
 
 | Linha | Conteúdo                                                                 |
 | ----- | ------------------------------------------------------------------------ |
-| 0     | Tipo: `N` número, `T` texto, `B` booleano (`1`/`0`), `D` data, `DH` data-hora |
-| 1     | Tabela (`__result__` / `__meta__`)                                       |
-| 2     | Cabeçalho (coluna)                                                       |
-| 3+    | Registros (`None` = vazio; datas `YYYY-MM-DD` e `YYYY-MM-DD HH:MM:SS`)   |
+| 0     | Resumo `descricao:info, ...`: `linhas:N, colunas:N, colunas_dummy:tab.col/tab.col, colunas_ok:tab.col/tab.col` |
+| 1     | Tipo: `N` número, `T` texto, `B` booleano (`1`/`0`), `D` data, `DH` data-hora |
+| 2     | Tabela (`__result__` / `__meta__`)                                       |
+| 3     | Cabeçalho (coluna)                                                       |
+| 4+    | Registros (`None` = vazio; datas `YYYY-MM-DD` e `YYYY-MM-DD HH:MM:SS`)   |
 
 - `search`: tipo pelo metadata do SQLAlchemy (colunas sem metadata usam amostra). Com `only_stmt=True`, `csv` é ignorado.
 - `execute` / `execute_stmt`: tipo inferido por amostra de até 2000 linhas. Sem linhas de retorno: `N`, `__meta__`, `rowcount`.
