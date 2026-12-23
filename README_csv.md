@@ -34,11 +34,11 @@ Formato `descricao:info`, itens separados por `", "` (sempre vírgula+espaço, i
 | Item             | Conteúdo                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------- |
 | `linhas`         | Nº de registros (total de linhas do texto − 4: resumo + 3 de cabeçalho)                                       |
-| `colunas`        | Nº de colunas presentes no CSV                                                                                |
+| `colunas`        | Nº total de colunas pedidas (válidas + dummy), mesmo as ausentes do CSV                                       |
 | `colunas_dummy`  | `tabela.coluna` pedidas no header mas **inexistentes no schema**, separadas por `/` (vazio se não houver)     |
 | `colunas_ok`     | `tabela.coluna` existentes, separadas por `/`                                                                 |
 
-`colunas_dummy` só é preenchido em `search`. Com `complete=True` as colunas dummy aparecem no CSV (preenchidas com `default`) e entram em `colunas`; sem `complete` ficam de fora de `colunas`, mas continuam listadas em `colunas_dummy`. Em `execute`, `execute_stmt` e `update` a tabela é `__result__` (ou `__meta__`) e não há dummy.
+`colunas_dummy` só é preenchido em `search`. `colunas` conta todas as colunas pedidas (válidas + dummy). Com `complete=True` as dummy aparecem no CSV (preenchidas com `default`); sem `complete` ficam de fora do CSV, mas continuam contadas em `colunas` e listadas em `colunas_dummy`. Em `execute`, `execute_stmt` e `update` a tabela é `__result__` (ou `__meta__`) e não há dummy.
 
 | Tipo de valor     | Formato no CSV                         |
 | ----------------- | -------------------------------------- |
@@ -137,7 +137,7 @@ tipos, tabelas, colunas, *registros = csv.reader(io.StringIO(corpo), delimiter="
 
 ```python
 db.Pesquisar.define_header([["users", "users", "users"], ["id", "zzz", "name"]]).search(csv=True)
-# "\ufefflinhas:3, colunas:2, colunas_dummy:users.zzz, colunas_ok:users.id/users.name\r\nN;T\r\n..."
+# "\ufefflinhas:3, colunas:3, colunas_dummy:users.zzz, colunas_ok:users.id/users.name\r\nN;T\r\n..."
 
 db.Pesquisar.define_header([["users", "users", "users"], ["id", "zzz", "name"]]).search(csv=True, complete=True, default=0)
 # "\ufefflinhas:3, colunas:3, colunas_dummy:users.zzz, colunas_ok:users.id/users.name\r\nN;N;T\r\n..."

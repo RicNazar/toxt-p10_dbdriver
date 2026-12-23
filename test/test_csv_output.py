@@ -61,7 +61,7 @@ class CsvOutputTests(unittest.TestCase):
         header = [["items", "items", "items"], ["id", "zzz", "name"]]
         summary = lambda out: out.split("\r\n")[0]
         ok = self.driver.Pesquisar.define_header(header).search(csv=True)
-        self.assertEqual(summary(ok), "\ufefflinhas:2, colunas:2, colunas_dummy:items.zzz, colunas_ok:items.id/items.name")
+        self.assertEqual(summary(ok), "\ufefflinhas:2, colunas:3, colunas_dummy:items.zzz, colunas_ok:items.id/items.name")
         full = self.driver.Pesquisar.define_header(header).search(csv=True, complete=True, default=0)
         self.assertEqual(summary(full), "\ufefflinhas:2, colunas:3, colunas_dummy:items.zzz, colunas_ok:items.id/items.name")
 

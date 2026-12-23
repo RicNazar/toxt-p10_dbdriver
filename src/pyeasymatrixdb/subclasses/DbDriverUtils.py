@@ -647,7 +647,7 @@ class DbDriverUtils:
         ok = [f"{t}.{h}" for t, h in zip(tables, headers) if f"{t}.{h}" not in dummy]
         # primeira linha fora do padrão CSV: descricao:info, descricao:info...
         summary = (
-            f"linhas:{len(records)}, colunas:{len(headers)}, "
+            f"linhas:{len(records)}, colunas:{len(ok) + len(dummy)}, "
             f"colunas_dummy:{'/'.join(dummy)}, colunas_ok:{'/'.join(ok)}"
         )
 
