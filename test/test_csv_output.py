@@ -65,6 +65,14 @@ class CsvOutputTests(unittest.TestCase):
         full = self.driver.Pesquisar.define_header(header).search(csv=True, complete=True, default=0)
         self.assertEqual(summary(full), "\ufefflinhas:2, colunas:3, colunas_dummy:items.zzz, colunas_ok:items.id/items.name")
 
+    def test_search_without_valid_columns_raises(self):
+        for kwargs in ({}, {"csv": True}, {"complete": True, "default": 0}):
+            with self.assertRaisesRegex(ValueError, "Nenhuma coluna válida"):
+                self.driver.Pesquisar.define_header([["items", "items"], ["zzz", "x"]]).search(**kwargs)
+            self.driver.Pesquisar.reset()
+        with self.assertRaisesRegex(ValueError, "não encontrada no schema"):
+            self.driver.Pesquisar.define_header([["items", "nada"], ["id", "x"]]).search(csv=True)
+
     def test_execute_csv_infers_types_and_custom_separator(self):
         out = self.driver.execute("select id, name, active from items", csv=True, csv_sep=",", csv_newline="\n")
         self.assertEqual(

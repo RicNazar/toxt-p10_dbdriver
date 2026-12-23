@@ -116,6 +116,8 @@ db.Pesquisar.define_header([["users"]*3, ["id", "name", "active"]]).search(csv=T
 
 | Caso                                              | Comportamento                                                                                                                                  |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Coluna inexistente (tabela existe)                | Tratada como *dummy*: ignorada no SELECT; com `complete=True` volta preenchida com `default`; em CSV aparece em `colunas_dummy`               |
+| **Nenhuma** coluna válida no header               | `ValueError: Nenhuma coluna válida foi encontrada na matriz.` — mesmo com `complete=True` ou `csv=True`                                        |
 | Nenhum registro encontrado                        | Só as 2 linhas de cabeçalho: `[["users"], ["id"]]`. Em CSV, resumo (`linhas:0`) + as 3 linhas de cabeçalho                                                        |
 | `complete=True` sem colunas inválidas             | Resultado idêntico ao normal. `complete` **não** adiciona colunas que não estavam no header                                                    |
 | `complete=True` + `csv=True`                      | Colunas inexistentes têm tipo inferido pelo `default` (ex.: `default=0` → `N`; `None` → `T`)                                                   |
@@ -131,6 +133,8 @@ db.Pesquisar.define_header([["users"]*3, ["id", "name", "active"]]).search(csv=T
 | Situação                                             | Exceção                        | Mensagem / observação                                                                  |
 | ---------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------- |
 | `search()` sem `define_header`                       | `ValueError`                   | `Header não definido. Use define_header antes de pesquisar.`                           |
+| Header com coluna(s) inexistente(s) e **nenhuma** válida | `ValueError`           | `Nenhuma coluna válida foi encontrada na matriz.`                                      |
+| Header com tabela inexistente                        | `ValueError`                   | `Tabela nada não encontrada no schema.` (tabela inexistente **não** vira dummy; só coluna)  |
 | Header/filtro com tabelas não ligadas                | `ValueError`                   | `Relacionamentos insuficientes para conectar as tabelas do select: orders`             |
 | Erros de `define_*` (matriz inválida, tabela inexistente...) | `ValueError`           | Ver [header](README_define_header.md), [filter](README_define_filter.md), [relationships](README_define_relationships.md) |
 | Erro do banco (valor incompatível, SQL inválido)     | `sqlalchemy.exc.*`             | Propagado do SQLAlchemy                                                                |
