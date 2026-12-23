@@ -14,23 +14,27 @@ class DbDriver:
 		self.Pesquisar = DbDriverSearch(metadata, connection)
 		self.Atualizar = DbDriverUpdate(metadata, connection)
 
-	def execute(self, query: str, dialect: str = "") -> list[list[Any]]:
+	def execute(self, query: str, dialect: str = "", csv: bool = False, csv_sep: str = ";", csv_newline: str = "\r\n") -> list[list[Any]] | str:
 		# Mantido o parâmetro dialect para compatibilidade com o descritivo.
 		del dialect
 		result = self._connection.execute(text(query))
 		if result.returns_rows:
 			columns = list(result.keys())
 			records = [list(row) for row in result]
-			return DbDriverUtils.to_matrix_from_records(columns, records)
-		return DbDriverUtils.to_meta_matrix(result.rowcount or 0)
+			matrix = DbDriverUtils.to_matrix_from_records(columns, records)
+		else:
+			matrix = DbDriverUtils.to_meta_matrix(result.rowcount or 0)
+		return DbDriverUtils.to_csv(matrix, sep=csv_sep, newline=csv_newline) if csv else matrix
 
-	def execute_stmt(self, stmt) -> list[list[Any]]:
+	def execute_stmt(self, stmt, csv: bool = False, csv_sep: str = ";", csv_newline: str = "\r\n") -> list[list[Any]] | str:
 		result = self._connection.execute(stmt)
 		if result.returns_rows:
 			columns = list(result.keys())
 			records = [list(row) for row in result]
-			return DbDriverUtils.to_matrix_from_records(columns, records)
-		return DbDriverUtils.to_meta_matrix(result.rowcount or 0)
+			matrix = DbDriverUtils.to_matrix_from_records(columns, records)
+		else:
+			matrix = DbDriverUtils.to_meta_matrix(result.rowcount or 0)
+		return DbDriverUtils.to_csv(matrix, sep=csv_sep, newline=csv_newline) if csv else matrix
 
 	def get_schema(self) -> dict[str, dict[str, ColumnDefinition]]:
 		return DbDriverUtils.get_columns_definitions(self._metadata)

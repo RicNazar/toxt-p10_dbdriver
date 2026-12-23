@@ -22,13 +22,15 @@ class DbDriverSearch(DbDriverCore):
         return self
 
 
-    def search(self, reset: bool = True, complete: bool = False, default: Any = None,approximate: bool = False,only_stmt: bool = False,debug: bool = False) -> List[List[Any]]:
+    def search(self, reset: bool = True, complete: bool = False, default: Any = None,approximate: bool = False,only_stmt: bool = False,debug: bool = False, csv: bool = False, csv_sep: str = ";", csv_newline: str = "\r\n") -> List[List[Any]] | str:
         # reset: limpa o estado após a busca
         # complete: retorna todas as colunas do header original (incluindo inválidas), preenchendo ausentes com `default`
         # default: valor para colunas ausentes no resultado da query quando `complete=True`
         # approximate: se True, adiciona * no início e fim das colunas não vazias do filtro para busca aproximada (LIKE '%valor%')
         # only_stmt: se True, retorna apenas a instrução SQL sem executá-la
         # debug: se True, imprime informações de depuração
+        # csv: se True, retorna string CSV (UTF-8 com BOM; linhas: tipos, tabelas, cabeçalho, registros); ignorado com only_stmt
+        # csv_sep / csv_newline: separador de campos e quebra de linha do CSV
 
         if not hasattr(self, "header"):
             raise ValueError("Header não definido. Use define_header antes de pesquisar.")
@@ -93,6 +95,13 @@ class DbDriverSearch(DbDriverCore):
         else:
             # retorna apenas as colunas válidas buscadas
             output = [self.header[0], self.header[1], *records]
+
+        if csv:
+            column_types = []
+            for table, column in zip(output[0], output[1]):
+                definition = self._columns_definitions.get(table, {}).get(column)
+                column_types.append(DbDriverUtils._csv_type_from_column(definition["column_obj"].type) if definition else None)
+            output = DbDriverUtils.to_csv(output, column_types=column_types, sep=csv_sep, newline=csv_newline)
 
         if reset:
             self.reset()

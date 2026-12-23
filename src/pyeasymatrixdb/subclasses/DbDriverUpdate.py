@@ -229,7 +229,14 @@ class DbDriverUpdate(DbDriverCore):
 
         return [result_map[row_offset] for row_offset in sorted(result_map)]
 
-    def update(self, reset: bool = True) -> List[Any]:
+    def update(self, reset: bool = True, csv: bool = False, csv_sep: str = ";", csv_newline: str = "\r\n") -> List[Any] | str:
+        # csv: se True, retorna os IDs em string CSV (tipos, tabela `__result__`, cabeçalho `id`, um ID por linha)
+        result_ids = self._update_ids(reset=reset)
+        if csv:
+            return DbDriverUtils.to_csv([["__result__"], ["id"], *[[i] for i in result_ids]], sep=csv_sep, newline=csv_newline)
+        return result_ids
+
+    def _update_ids(self, reset: bool = True) -> List[Any]:
         if not hasattr(self, "data"):
             raise ValueError("Data não definida. Use define_data antes de atualizar.")
 

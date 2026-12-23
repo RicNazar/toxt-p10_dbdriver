@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import csv as _csv
+import io
 from datetime import date, datetime, time
+from decimal import Decimal
 from typing import Any, Dict, List, Tuple, TypedDict
 
-from sqlalchemy import MetaData, and_, delete, exists, insert, literal, or_, select, update
+from sqlalchemy import Boolean, Date, DateTime, Float, Integer, Numeric, MetaData, and_, delete, exists, insert, literal, or_, select, update
 
 class ColumnDefinition(TypedDict):
     type: Any
@@ -573,6 +576,79 @@ class DbDriverUtils:
             return []
         table_row = ["__result__" for _ in column_names]
         return [table_row, list(column_names), *records]
+
+    @staticmethod
+    def _csv_type_from_value(value: Any) -> str | None:
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            return "B"
+        if isinstance(value, datetime):
+            return "DH"
+        if isinstance(value, date):
+            return "D"
+        if isinstance(value, (int, float, Decimal)):
+            return "N"
+        return "T"
+
+    @staticmethod
+    def _csv_type_from_column(column_type: Any) -> str | None:
+        if isinstance(column_type, Boolean):
+            return "B"
+        if isinstance(column_type, DateTime):
+            return "DH"
+        if isinstance(column_type, Date):
+            return "D"
+        if isinstance(column_type, (Integer, Numeric, Float)):
+            return "N"
+        return "T" if column_type is not None else None
+
+    @staticmethod
+    def _csv_format_value(value: Any, csv_type: str) -> str:
+        if value is None:
+            return ""
+        if isinstance(value, bool):
+            return "1" if value else "0"
+        if isinstance(value, datetime):
+            return value.strftime("%Y-%m-%d") if csv_type == "D" else value.strftime("%Y-%m-%d %H:%M:%S")
+        if isinstance(value, date):
+            return value.strftime("%Y-%m-%d") if csv_type == "D" else value.strftime("%Y-%m-%d 00:00:00")
+        if isinstance(value, Decimal):
+            return format(value, "f")
+        return str(value)
+
+    @staticmethod
+    def to_csv(
+        matrix: List[List[Any]],
+        column_types: List[str | None] | None = None,
+        sep: str = ";",
+        newline: str = "\r\n",
+        sample_size: int = 2000,
+    ) -> str:
+        # matrix: [tabelas, colunas, *registros]; saída: tipos, tabelas, cabeçalho, registros (UTF-8 com BOM)
+        # column_types: tipos conhecidos por coluna (None = inferir por amostra de até `sample_size` linhas)
+        if not matrix or len(matrix) < 2:
+            return ""
+        tables, headers, records = matrix[0], matrix[1], matrix[2:]
+        types: List[str] = []
+        for idx in range(len(headers)):
+            csv_type = column_types[idx] if column_types and idx < len(column_types) else None
+            if csv_type is None:
+                for record in records[:sample_size]:
+                    if idx < len(record):
+                        csv_type = DbDriverUtils._csv_type_from_value(record[idx])
+                        if csv_type is not None:
+                            break
+            types.append(csv_type or "T")
+
+        buffer = io.StringIO()
+        writer = _csv.writer(buffer, delimiter=sep, lineterminator=newline)
+        writer.writerow(types)
+        writer.writerow(["" if t is None else t for t in tables])
+        writer.writerow(headers)
+        for record in records:
+            writer.writerow([DbDriverUtils._csv_format_value(v, types[i]) for i, v in enumerate(record) if i < len(types)])
+        return "\ufeff" + buffer.getvalue()
 
     @staticmethod
     def to_meta_matrix(rowcount: int) -> List[List[Any]]:

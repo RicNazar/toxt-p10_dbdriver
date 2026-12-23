@@ -111,6 +111,23 @@ Para `update()`, a saída é uma lista simples de IDs, por exemplo: `[1, 5, 9]`.
 
 ---
 
+### Saída CSV (opcional)
+
+`execute`, `execute_stmt`, `Pesquisar.search` e `Atualizar.update` aceitam `csv: bool = False`, `csv_sep: str = ";"` e `csv_newline: str = "\r\n"`. Com `csv=True` retornam uma `str` UTF-8 (com BOM), decimal `.`, com 3 linhas de cabeçalho:
+
+| Linha | Conteúdo                                                                 |
+| ----- | ------------------------------------------------------------------------ |
+| 0     | Tipo: `N` número, `T` texto, `B` booleano (`1`/`0`), `D` data, `DH` data-hora |
+| 1     | Tabela (`__result__` / `__meta__`)                                       |
+| 2     | Cabeçalho (coluna)                                                       |
+| 3+    | Registros (`None` = vazio; datas `YYYY-MM-DD` e `YYYY-MM-DD HH:MM:SS`)   |
+
+- `search`: tipo pelo metadata do SQLAlchemy (colunas sem metadata usam amostra). Com `only_stmt=True`, `csv` é ignorado.
+- `execute` / `execute_stmt`: tipo inferido por amostra de até 2000 linhas. Sem linhas de retorno: `N`, `__meta__`, `rowcount`.
+- `update`: colunas `id` (`__result__`), um ID por linha.
+
+---
+
 ## Estruturas internas
 
 ### \_columns_definitions
